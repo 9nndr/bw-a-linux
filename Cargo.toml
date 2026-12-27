@@ -5,13 +5,16 @@ edition = "2021"
 description = "BW-A for Ubuntu"
 license = "MIT"
 
+# GTK 3 with WebKitGTK 4.1 on purpose: both are in stock Ubuntu 22.04 and 24.04, so the .deb installs
+# without pulling anything unusual. The interface is drawn by this program either way.
 [dependencies]
-gtk = { package = "gtk4", version = "0.9" }
-cairo-rs = "0.20"
-pango = "0.20"
-pangocairo = "0.20"
-glib = "0.20"
-gio = "0.20"
+gtk = { package = "gtk", version = "0.18" }
+cairo-rs = "0.18"
+pango = "0.18"
+pangocairo = "0.18"
+glib = "0.18"
+gio = "0.18"
+gdk = "0.18"
 webkit2gtk = { version = "2.0", features = ["v2_40"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

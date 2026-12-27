@@ -44,18 +44,21 @@ fn main() -> glib::ExitCode {
         let column = GtkBox::new(Orientation::Vertical, 0);
 
         // The chrome: drawn here, pixel by pixel, like the Windows version.
-        let chrome = DrawingArea::builder().height_request(look.chrome_h as i32).build();
+        let chrome = DrawingArea::new();
+        chrome.set_size_request(-1, look.chrome_h as i32);
         let l = look;
-        chrome.set_draw_func(move |_area, cr, w, h| {
-            draw_chrome(cr, w as f64, h as f64, &l);
+        chrome.connect_draw(move |area, cr| {
+            let (w, h) = (f64::from(area.allocated_width()), f64::from(area.allocated_height()));
+            draw_chrome(cr, w, h, &l);
+            gtk::Inhibit(false)
         });
 
         // The page: WebKitGTK, the engine Ubuntu already has, the way Windows uses WebView2.
         let web = WebView::new();
         web.load_uri("https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D9%82%D8%A7%D9%87%D8%B1%D8%A9");
 
-        column.append(&chrome);
-        column.append(&web);
+        column.pack_start(&chrome, false, false, 0);
+        column.pack_start(&web, true, true, 0);
         window.set_child(Some(&column));
         window.present();
     });
@@ -108,10 +111,10 @@ fn rounded(cr: &cairo::Context, x: f64, y: f64, w: f64, h: f64, r: f64) {
 fn text(cr: &cairo::Context, s: &str, x: f64, y: f64, w: f64, h: f64, size: f64, color: (f64, f64, f64), align: pango::Alignment) {
     let layout = pangocairo::functions::create_layout(cr);
     let mut desc = pango::FontDescription::from_string("Noto Sans Arabic");
-    desc.set_absolute_size(size * pango::SCALE);
+    desc.set_absolute_size(size * f64::from(pango::SCALE));
     layout.set_font_description(Some(&desc));
     layout.set_text(s);
-    layout.set_width((w * pango::SCALE as f64) as i32);
+    layout.set_width((w * f64::from(pango::SCALE)) as i32);
     layout.set_alignment(align);
     cr.set_source_rgb(color.0, color.1, color.2);
     cr.move_to(x, y);
