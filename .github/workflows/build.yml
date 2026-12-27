@@ -1,0 +1,56 @@
+name: Build for Ubuntu
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish a release"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The libraries Ubuntu already ships
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config libgtk-4-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev \
+            xvfb imagemagick fonts-noto-core fonts-noto-color-emoji
+
+      - name: Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustc --version
+
+      - name: Build
+        run: cargo build --release
+
+      - name: Open the window and photograph it
+        run: |
+          mkdir -p shots
+          xvfb-run -a --server-args="-screen 0 1280x800x24" bash -c '
+            set -x
+            ./target/release/bwa &
+            APP=$!
+            sleep 15
+            import -window root shots/window.png || (xwd -root -silent > /tmp/root.xwd && convert xwd:/tmp/root.xwd shots/window.png)
+            kill $APP || true
+          '
+          ls -l shots
+
+      - name: Keep the screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: window
+          path: shots/*.png
+          if-no-files-found: warn
